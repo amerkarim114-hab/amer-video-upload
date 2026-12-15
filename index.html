@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f172a">
+<meta name="robots" content="noindex, nofollow">
+<title>رفع الفيديوهات</title>
+<style>
+:root{color-scheme:light;--blue:#1d4ed8;--green:#16a34a;--grey:#667085;--line:#e4e7ec}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;background:#f4f6fb;color:#101828;font-size:16px;line-height:1.6;padding:16px 14px calc(96px + env(safe-area-inset-bottom));-webkit-text-size-adjust:100%}
+.wrap{max-width:720px;margin:0 auto}
+h1{font-size:21px;margin:4px 0 2px}
+.sub{color:var(--grey);font-size:13.5px;margin:0 0 14px}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+.lbl{font-size:13px;font-weight:700;color:#344054;margin-bottom:8px}
+.segs{display:flex;gap:8px}
+.seg{flex:1;font-family:inherit;font-size:14px;font-weight:700;line-height:1.35;padding:12px 6px;border-radius:12px;border:1px solid #d0d5dd;background:#fff;color:#344054;cursor:pointer}
+.seg.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.pick{display:block;width:100%;text-align:center;cursor:pointer;border:0;background:var(--blue);color:#fff;border-radius:14px;padding:20px 14px;font-size:18px;font-weight:700;font-family:inherit}
+.pick small{display:block;font-weight:400;font-size:12.5px;opacity:.88;margin-top:5px}
+input[type=file]{position:absolute;width:1px;height:1px;opacity:.01;border:0;padding:0;margin:0}
+#code{width:100%;font-family:inherit;font-size:18px;padding:13px 14px;border-radius:12px;border:1px solid #d0d5dd;background:#fff;letter-spacing:1px;text-align:center}
+.row{display:flex;gap:8px;margin-top:10px}
+button.act{flex:1;font-family:inherit;font-size:16px;font-weight:700;padding:15px 10px;border-radius:13px;border:1px solid #d0d5dd;background:#fff;color:#101828}
+button.act.primary{background:var(--green);border-color:var(--green);color:#fff}
+button.act[disabled]{opacity:.45}
+.stats{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.pill{border-radius:999px;padding:5px 11px;font-size:12.5px;font-weight:700;background:#eef2ff;color:#3538cd}
+.pill.ok{background:#ecfdf3;color:#067647}
+.pill.skip{background:#f2f4f7;color:#475467}
+.pill.err{background:#fef3f2;color:#b42318}
+.total{font-size:13px;color:#344054;font-weight:700;margin-bottom:6px}
+.totalbar{height:10px;background:#eaecf0;border-radius:99px;overflow:hidden;margin-bottom:12px}
+.totalbar>i{display:block;height:100%;width:0;background:var(--green);border-radius:99px;transition:width .25s}
+ul{list-style:none;margin:0;padding:0}
+li{padding:11px 0;border-bottom:1px solid #f2f4f7}
+li:last-child{border-bottom:0}
+.fname{font-size:13.5px;font-weight:600;word-break:break-all;direction:ltr;text-align:right;unicode-bidi:plaintext}
+.fmeta{font-size:12px;color:var(--grey);margin-top:2px}
+.bar{height:7px;background:#eaecf0;border-radius:99px;margin-top:7px;overflow:hidden}
+.bar>i{display:block;height:100%;width:0;background:var(--blue);border-radius:99px;transition:width .2s}
+.done .bar>i{background:var(--green)}
+.skipped .bar>i{background:#98a2b3}
+.failed .bar>i{background:#d92d20}
+.note{font-size:12.5px;color:#344054;background:#fffaeb;border:1px solid #fedf89;border-radius:12px;padding:10px 12px;margin-bottom:12px;line-height:1.7}
+.note b{font-weight:700}
+.foot{text-align:center;margin-top:14px}
+.foot a,.foot button.link{color:var(--blue);font-size:13.5px;font-weight:600;text-decoration:none;background:none;border:0;font-family:inherit}
+.sticky{position:fixed;inset-inline:0;bottom:0;background:rgba(255,255,255,.97);border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom));display:none}
+.sticky.on{display:block}
+.sticky .inner{max-width:720px;margin:0 auto;display:flex;gap:8px}
+.sticky button{flex:1;font-family:inherit;font-size:16px;font-weight:700;padding:14px 10px;border-radius:13px;border:1px solid #d0d5dd;background:#fff}
+.sticky button.go{background:var(--blue);border-color:var(--blue);color:#fff}
+.sticky button.stop{background:#fff;border-color:#d92d20;color:#b42318}
+.sticky button[disabled]{opacity:.45}
+.hide{display:none!important}
+@media(max-width:400px){.seg{font-size:13px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>رفع الفيديوهات</h1>
+<p class="sub">اختار الفيديوهات من الموبايل، وهي ترفع لوحدها على درايف. لو النت قطع أو قفلت الشاشة، بتكمل من نفس المكان.</p>
+
+<div class="card" id="gateCard">
+  <div class="lbl">كود الدخول</div>
+  <input id="code" type="password" autocomplete="off" placeholder="اكتب الكود">
+  <div class="row"><button class="act primary" id="enter">دخول</button></div>
+  <div id="gateMsg" class="fmeta" style="margin-top:8px"></div>
+</div>
+
+<div id="app" class="hide">
+  <div class="card">
+    <div class="lbl">الفولدر</div>
+    <div class="segs" id="segs"></div>
+  </div>
+
+  <div class="card">
+    <label class="pick" for="picker">اختار الفيديوهات<small id="pickSub">تقدر تختار أي عدد مرة واحدة</small></label>
+    <input id="picker" type="file" accept="video/*" multiple>
+  </div>
+
+  <div class="note hide" id="resumeNote"></div>
+
+  <div class="card hide" id="queueCard">
+    <div class="stats">
+      <span class="pill" id="cTotal">0 ملف</span>
+      <span class="pill ok" id="cDone">0 اترفع</span>
+      <span class="pill skip" id="cSkip">0 موجود</span>
+      <span class="pill err" id="cFail">0 فشل</span>
+    </div>
+    <div class="total" id="cPct">0%</div>
+    <div class="totalbar"><i id="cBar"></i></div>
+    <ul id="queue"></ul>
+  </div>
+
+  <div class="card hide" id="doneCard">
+    <div class="lbl" id="doneTitle">خلصت</div>
+    <div class="fmeta" id="doneBody"></div>
+    <div class="row"><button class="act" id="again">رفع فيديوهات تانية</button></div>
+  </div>
+
+  <div class="foot">
+    <a id="folderLink" href="#" target="_blank" rel="noopener">فتح الفولدر على درايف</a>
+    <span style="color:#d0d5dd"> · </span>
+    <button class="link" id="switchCode">تغيير الكود</button>
+  </div>
+</div>
+</div>
+
+<div class="sticky" id="sticky">
+  <div class="inner">
+    <button class="go" id="start">ابدأ الرفع</button>
+    <button class="stop hide" id="stop">وقف مؤقت</button>
+    <button id="clear">مسح القائمة</button>
+  </div>
+</div>
+<script>
+var ENDPOINT="https://script.google.com/macros/s/AKfycbwrd_6ZSA9nA8Ga9cqrUHzBrMRL_6xjIQFe4PKS108PFkGR2_c433pMdNxbeRCmo5Ao/exec";
+var LSKEY="vu3_state",LSCODE="vu3_code",CHUNK=4*1024*1024;
+var S={cfg:null,code:"",folder:"",items:[],running:false,stopFlag:false,lock:null};
+function el(i){return document.getElementById(i)}
+function fmt(n){n=Number(n||0);if(n<1024)return n+" بايت";if(n<1048576)return Math.round(n/1024)+" ك.ب";if(n<1073741824)return (n/1048576).toFixed(1)+" م.ب";return (n/1073741824).toFixed(2)+" ج.ب"}
+function sleep(ms){return new Promise(function(r){setTimeout(r,ms)})}
+var ERR={BAD_CODE:"الكود غلط. اتأكد منه وجرب تاني.",LOCKED:"حاولت كتير بكود غلط. جرب بعد شوية.",TOO_BIG:"الملف أكبر من الحد المسموح.",NOT_VIDEO:"ده مش فيديو.",DUPLICATE:"الفيديو ده موجود بالفعل في الفولدر.",DAILY_FILES:"وصلنا للحد اليومي لعدد الفيديوهات. جرب بكرة.",DAILY_BYTES:"وصلنا للحد اليومي للحجم. جرب بكرة.",EMPTY_FILE:"الملف فاضي.",EXPIRED:"الرفع اتأخر. اضغط ابدأ تاني.",OFFSET:"حصل تعارض. اضغط ابدأ تاني.",SESSION_DEAD:"درايف رفض الجلسة. اضغط ابدأ تاني.",BUSY:"السيرفر مشغول. جرب تاني.",BAD_FOLDER:"الفولدر غلط."};
+function errText(r){if(!r)return "حصل خطأ.";if(r.error&&ERR[r.error])return ERR[r.error];return "حصل خطأ ("+(r.error||r.detail||"?")+")"}
+function post(body){body.code=S.code;return fetch(ENDPOINT,{method:"POST",body:JSON.stringify(body),headers:{"Content-Type":"text/plain;charset=utf-8"},redirect:"follow"}).then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.text()}).then(function(t){try{return JSON.parse(t)}catch(e){throw new Error("BAD_RESPONSE")}})}
+function saveState(){try{var o=S.items.map(function(it){return{k:it.key,n:it.name,s:it.size,t:it.type,lm:it.lastModified,st:(it.status==="uploading"?"paused":it.status),p:it.progress||0,fid:it.fileId||"",note:it.note||"",f:it.folderId}});localStorage.setItem(LSKEY,JSON.stringify({folder:S.folder,items:o}))}catch(e){}}
+function loadState(){try{var r=localStorage.getItem(LSKEY);return r?JSON.parse(r):null}catch(e){return null}}
+function restore(sv){if(!sv||!sv.items)return;S.items=sv.items.map(function(o){var st=o.st,note=o.note||"";if(st==="uploading"||st==="waiting"){st="needsfile";note="اختار الملف تاني عشان نكمل"}return{key:o.k,name:o.n,size:o.s,type:o.t,lastModified:o.lm,file:null,folderId:o.f||S.folder,status:st,progress:o.p||0,fileId:o.fid||"",note:note}})}
+
+function render(){
+var q=el("queue");q.innerHTML="";
+var done=0,skip=0,fail=0,up=0,tot=0,need=0;
+S.items.forEach(function(it){
+if(it.status==="done")done++;else if(it.status==="skipped")skip++;else if(it.status==="failed")fail++;else if(it.status==="needsfile")need++;else{tot+=it.size||0;up+=(it.size||0)*(it.progress||0)/100}
+var li=document.createElement("li");li.className=it.status;
+var label="مستني";
+if(it.status==="uploading")label="بيرفع "+(it.progress||0)+"%";
+else if(it.status==="paused")label="موقوف عند "+(it.progress||0)+"%";
+else if(it.status==="done")label="اترفع";
+else if(it.status==="skipped")label="موجود بالفعل";
+else if(it.status==="failed")label="فشل";
+else if(it.status==="needsfile")label="محتاج تختاره تاني";
+var nm=document.createElement("div");nm.className="fname";nm.textContent=it.name;
+var mt=document.createElement("div");mt.className="fmeta";mt.textContent=fmt(it.size)+" · "+label+(it.note?" · "+it.note:"");
+var bar=document.createElement("div");bar.className="bar";var fi=document.createElement("i");
+fi.style.width=((it.status==="done"||it.status==="skipped")?100:(it.progress||0))+"%";
+bar.appendChild(fi);li.appendChild(nm);li.appendChild(mt);li.appendChild(bar);q.appendChild(li)});
+var pct=0;
+if(S.items.length){var st=done+skip+fail;pct=Math.round((st+(tot?(up/tot):0))/S.items.length*100)}
+el("cTotal").textContent=S.items.length+" ملف";
+el("cDone").textContent=done+" اترفع";
+el("cSkip").textContent=skip+" موجود";
+el("cFail").textContent=fail+" فشل";
+el("cPct").textContent=pct+"% خلص";
+el("cBar").style.width=pct+"%";
+el("queueCard").style.display=S.items.length?"block":"none";
+el("sticky").className="sticky"+(S.items.length?" on":"");
+var pending=S.items.some(function(it){return it.status==="waiting"||it.status==="paused"||it.status==="failed"||it.status==="needsfile"});
+el("start").disabled=S.running||!pending;
+el("start").textContent=S.running?"بيرفع دلوقتي":"ابدأ الرفع";
+el("stop").className="stop"+(S.running?"":" hide");
+el("clear").disabled=S.running||!S.items.length;
+el("folderLink").href="https://drive.google.com/drive/folders/"+S.folder;
+if(need){el("resumeNote").className="note";el("resumeNote").innerHTML="في <b>"+need+"</b> ملف من مرة فاتت. اختار نفس الملفات تاني من الزرار اللي فوق وهيكملوا، مش من الأول."}
+else el("resumeNote").className="note hide";
+if(S.items.length&&!S.running&&!pending&&(done||skip)){
+el("doneCard").className="card";
+el("doneTitle").textContent=fail?"خلصت، بس في ملفات فشلت":"خلصت";
+el("doneBody").textContent=done+" فيديو اترفعوا، "+skip+" كانوا موجودين بالفعل"+(fail?"، "+fail+" فشلوا":"")+"."}
+else el("doneCard").className="card hide";
+}
+
+function renderFolders(){
+var box=el("segs");box.innerHTML="";
+(S.cfg?S.cfg.folders:[]).forEach(function(f,i){
+var b=document.createElement("button");b.className="seg"+(f.id===S.folder?" on":"");b.type="button";
+b.textContent=(i+1)+". "+f.short;b.onclick=function(){switchFolder(f.id)};box.appendChild(b)});
+var c=S.cfg&&S.cfg.caps;
+if(c)el("pickSub").textContent="أقصى حجم للفيديو "+fmt(c.maxFileBytes)+" · لحد "+c.dailyMaxFiles+" فيديو في اليوم";
+}
+
+function switchFolder(id){
+if(S.running||id===S.folder)return;
+S.folder=id;
+S.items.forEach(function(it){if(it.status==="waiting"||it.status==="paused"||it.status==="needsfile")it.folderId=id});
+renderFolders();render();saveState();
+}
+
+function addFiles(list){
+var added=0,re=0;
+for(var i=0;i<list.length;i++){
+var f=list[i],k=f.name+"|"+f.size+"|"+(f.lastModified||0),same=null;
+for(var j=0;j<S.items.length;j++){if(S.items[j].key===k){same=S.items[j];break}}
+if(same){if(same.status==="done"||same.status==="skipped")continue;same.file=f;
+if(same.status==="needsfile"||same.status==="paused"){same.status="waiting";same.note=""}re++;continue}
+var cap=(S.cfg&&S.cfg.caps)?S.cfg.caps.maxFileBytes:31457280,st="waiting",note="";
+if(!/^video\//.test(f.type||"")){st="failed";note="ده مش فيديو"}
+else if(f.size>cap){st="failed";note="أكبر من "+fmt(cap)}
+S.items.push({key:k,name:f.name,size:f.size,type:f.type||"video/mp4",lastModified:f.lastModified||0,file:f,folderId:S.folder,status:st,progress:0,fileId:"",note:note});
+added++}
+render();saveState();
+}
+function toB64(buf){var b=new Uint8Array(buf),s="",i,st=32768;for(i=0;i<b.length;i+=st)s+=String.fromCharCode.apply(null,b.subarray(i,i+st));return btoa(s)}
+function sliceB64(file,a,b){return new Promise(function(res,rej){var r=new FileReader();r.onload=function(){try{res(toB64(r.result))}catch(e){rej(e)}};r.onerror=function(){rej(new Error("READ"))};r.readAsArrayBuffer(file.slice(a,b))})}
+
+async function runFile(it){
+var begin=await post({action:"begin",name:it.name,size:it.size,type:it.type,folder:it.folderId});
+if(!begin.ok){
+if(begin.error==="DUPLICATE"){it.status="skipped";it.progress=100;it.note="في الفولدر"}
+else{it.status="failed";it.note=errText(begin)}
+render();saveState();return}
+var uid=begin.uploadId,off=0,tries=0;
+while(off<it.size){
+if(S.stopFlag){await post({action:"abort",uploadId:uid}).catch(function(){});it.status="paused";render();saveState();return}
+var end=Math.min(off+CHUNK,it.size),data;
+try{data=await sliceB64(it.file,off,end)}catch(e){it.status="failed";it.note="مش قادر يقرا الملف";render();saveState();return}
+var res;
+try{res=await post({action:"chunk",uploadId:uid,offset:off,data:data})}catch(e){res={ok:false,error:"NET"}}
+if(res.ok){
+tries=0;off=res.done?it.size:Number(res.got||end);
+it.progress=Math.round(off/it.size*100);it.note="";render();saveState();
+if(res.done){it.fileId=res.id||"";break}}
+else{
+if(res.error==="EXPIRED"||res.error==="SESSION_DEAD"||res.error==="OFFSET"){it.status="failed";it.note="الرفع اتقطع، اضغط ابدأ تاني";render();saveState();return}
+tries++;
+if(tries>4){it.status="failed";it.note=errText(res);render();saveState();return}
+it.note="بنجرب تاني ("+tries+")";render();
+await sleep(Math.min(20000,1500*Math.pow(2,tries-1)))}}
+it.status="done";it.progress=100;it.note="";render();saveState();
+}
+
+async function runQueue(){
+if(S.running)return;
+S.running=true;S.stopFlag=false;render();keepAwake();
+var list=S.items.filter(function(it){return it.status==="waiting"||it.status==="paused"||it.status==="failed"});
+for(var i=0;i<list.length;i++){
+var it=list[i];
+if(S.stopFlag)break;
+if(!it.file){it.status="needsfile";it.note="اختار الملف تاني";render();continue}
+it.status="uploading";it.note="";it.progress=0;render();saveState();
+try{await runFile(it)}catch(e){it.status="failed";it.note=String(e.message||"خطأ").slice(0,60);render();saveState()}
+await sleep(400)}
+S.running=false;releaseWake();render();saveState();
+}
+
+async function keepAwake(){try{if("wakeLock" in navigator&&navigator.wakeLock.request)S.lock=await navigator.wakeLock.request("screen")}catch(e){}}
+function releaseWake(){try{if(S.lock){S.lock.release();S.lock=null}}catch(e){}}
+document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible"&&S.running)keepAwake()});
+
+function enterApp(cfg){
+S.cfg=cfg;
+el("gateCard").className="card hide";el("app").className="";
+var sv=loadState();
+S.folder=(sv&&sv.folder)||(cfg.folders&&cfg.folders[0]?cfg.folders[0].id:"");
+if(!cfg.folders.some(function(f){return f.id===S.folder}))S.folder=cfg.folders[0].id;
+restore(sv);renderFolders();render();
+}
+
+function tryCode(code){
+S.code=code;
+el("gateMsg").textContent="بنتأكد من الكود...";el("enter").disabled=true;
+return post({action:"auth"}).then(function(res){
+el("enter").disabled=false;
+if(res&&res.ok){try{localStorage.setItem(LSCODE,code)}catch(e){}el("gateMsg").textContent="";enterApp(res);return true}
+el("gateMsg").textContent=errText(res);S.code="";
+try{localStorage.removeItem(LSCODE)}catch(e){}return false
+}).catch(function(){el("enter").disabled=false;el("gateMsg").textContent="مش قادر أوصل للسيرفر. اتأكد من النت وجرب تاني.";S.code="";return false});
+}
+
+el("enter").addEventListener("click",function(){var v=el("code").value.trim();if(!v){el("gateMsg").textContent="اكتب الكود الأول.";return}tryCode(v)});
+el("code").addEventListener("keydown",function(e){if(e.key==="Enter")el("enter").click()});
+el("switchCode").addEventListener("click",function(){try{localStorage.removeItem(LSCODE)}catch(e){}S.code="";el("app").className="hide";el("gateCard").className="card";el("code").value="";el("gateMsg").textContent=""});
+el("picker").addEventListener("change",function(e){addFiles(e.target.files);e.target.value=""});
+el("start").addEventListener("click",function(){runQueue()});
+el("stop").addEventListener("click",function(){S.stopFlag=true});
+el("clear").addEventListener("click",function(){if(S.running)return;S.items=[];try{localStorage.removeItem(LSKEY)}catch(e){}render()});
+el("again").addEventListener("click",function(){S.items=[];try{localStorage.removeItem(LSKEY)}catch(e){}render();window.scrollTo(0,0)});
+
+(function init(){
+var saved="";
+try{saved=localStorage.getItem(LSCODE)||""}catch(e){}
+if(saved){tryCode(saved)}else{el("code").focus()}
+})();
+</script>
+</body>
+</html>
