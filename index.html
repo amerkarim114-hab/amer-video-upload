@@ -134,13 +134,13 @@ function post(body){body.code=S.code;return fetch(ENDPOINT,{method:"POST",body:J
 function postT(body,ms){return Promise.race([post(body),new Promise(function(_,rej){setTimeout(function(){rej(new Error("انتهى وقت المحاولة"))},ms||90000)})])}
 function saveState(){try{var o=S.items.map(function(it){return{k:it.key,n:it.name,s:it.size,t:it.type,lm:it.lastModified,st:(it.status==="uploading"?"paused":it.status),p:it.progress||0,fid:it.fileId||"",note:it.note||"",f:it.folderId}});localStorage.setItem(LSKEY,JSON.stringify({folder:S.folder,items:o}))}catch(e){}}
 function loadState(){try{var r=localStorage.getItem(LSKEY);return r?JSON.parse(r):null}catch(e){return null}}
-function restore(sv){if(!sv||!sv.items)return;S.items=sv.items.map(function(o){var st=o.st,note=o.note||"";if(st==="uploading"||st==="waiting"){st="needsfile";note="اختار الملف تاني عشان نكمل"}return{key:o.k,name:o.n,size:o.s,type:o.t,lastModified:o.lm,file:null,folderId:o.f||S.folder,status:st,progress:o.p||0,fileId:o.fid||"",note:note}})}
+function restore(sv){if(!sv||!sv.items)return;S.items=sv.items.map(function(o){var st=o.st,note=o.note||"";if(st==="uploading"||st==="waiting"){st="needsfile";note="اختار الملف تاني عشان نكمل"}else if(st==="paused"){note="اختار الملف تاني عشان نكمل"}return{key:o.k,name:o.n,size:o.s,type:o.t,lastModified:o.lm,file:null,folderId:o.f||S.folder,status:st,progress:o.p||0,fileId:o.fid||"",note:note}})}
 
 function render(){
 var q=el("queue");q.innerHTML="";
 var done=0,skip=0,fail=0,up=0,tot=0,need=0;
 S.items.forEach(function(it){
-if(it.status==="done")done++;else if(it.status==="skipped")skip++;else if(it.status==="failed")fail++;else if(it.status==="needsfile")need++;else{tot+=it.size||0;up+=(it.size||0)*(it.progress||0)/100}
+if(it.status==="done")done++;else if(it.status==="skipped")skip++;else if(it.status==="failed")fail++;else if(it.status==="needsfile"||(it.status==="paused"&&!it.file))need++;else{tot+=it.size||0;up+=(it.size||0)*(it.progress||0)/100}
 var li=document.createElement("li");li.className=it.status;
 var label="مستني";
 if(it.status==="uploading")label="بيرفع "+(it.progress||0)+"%";
