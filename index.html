@@ -56,6 +56,7 @@ li:last-child{border-bottom:0}
 .sticky button.go{background:var(--blue);border-color:var(--blue);color:#fff}
 .sticky button.stop{background:#fff;border-color:#d92d20;color:#b42318}
 .sticky button[disabled]{opacity:.45}
+.faillist{color:#b42318;font-size:13px;margin-top:8px;line-height:1.9;word-break:break-all}
 .hide{display:none!important}
 @media(max-width:400px){.seg{font-size:13px}}
 </style>
@@ -100,6 +101,8 @@ li:last-child{border-bottom:0}
   <div class="card hide" id="doneCard">
     <div class="lbl" id="doneTitle">خلصت</div>
     <div class="fmeta" id="doneBody"></div>
+    <div class="faillist hide" id="doneList"></div>
+    <div class="row"><button class="act primary hide" id="retry">حاول تاني</button></div>
     <div class="row"><button class="act" id="again">رفع فيديوهات تانية</button></div>
   </div>
 
@@ -128,6 +131,7 @@ function sleep(ms){return new Promise(function(r){setTimeout(r,ms)})}
 var ERR={BAD_CODE:"الكود غلط. اتأكد منه وجرب تاني.",LOCKED:"حاولت كتير بكود غلط. جرب بعد شوية.",TOO_BIG:"الملف أكبر من الحد المسموح.",NOT_VIDEO:"ده مش فيديو.",DUPLICATE:"الفيديو ده موجود بالفعل في الفولدر.",DAILY_FILES:"وصلنا للحد اليومي لعدد الفيديوهات. جرب بكرة.",DAILY_BYTES:"وصلنا للحد اليومي للحجم. جرب بكرة.",EMPTY_FILE:"الملف فاضي.",EXPIRED:"الرفع اتأخر. اضغط ابدأ تاني.",OFFSET:"حصل تعارض. اضغط ابدأ تاني.",SESSION_DEAD:"درايف رفض الجلسة. اضغط ابدأ تاني.",BUSY:"السيرفر مشغول. جرب تاني.",BAD_FOLDER:"الفولدر غلط."};
 function errText(r){if(!r)return "حصل خطأ.";if(r.error&&ERR[r.error])return ERR[r.error];return "حصل خطأ ("+(r.error||r.detail||"?")+")"}
 function post(body){body.code=S.code;return fetch(ENDPOINT,{method:"POST",body:JSON.stringify(body),headers:{"Content-Type":"text/plain;charset=utf-8"},redirect:"follow"}).then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.text()}).then(function(t){try{return JSON.parse(t)}catch(e){throw new Error("BAD_RESPONSE")}})}
+function postT(body,ms){return Promise.race([post(body),new Promise(function(_,rej){setTimeout(function(){rej(new Error("انتهى وقت المحاولة"))},ms||90000)})])}
 function saveState(){try{var o=S.items.map(function(it){return{k:it.key,n:it.name,s:it.size,t:it.type,lm:it.lastModified,st:(it.status==="uploading"?"paused":it.status),p:it.progress||0,fid:it.fileId||"",note:it.note||"",f:it.folderId}});localStorage.setItem(LSKEY,JSON.stringify({folder:S.folder,items:o}))}catch(e){}}
 function loadState(){try{var r=localStorage.getItem(LSKEY);return r?JSON.parse(r):null}catch(e){return null}}
 function restore(sv){if(!sv||!sv.items)return;S.items=sv.items.map(function(o){var st=o.st,note=o.note||"";if(st==="uploading"||st==="waiting"){st="needsfile";note="اختار الملف تاني عشان نكمل"}return{key:o.k,name:o.n,size:o.s,type:o.t,lastModified:o.lm,file:null,folderId:o.f||S.folder,status:st,progress:o.p||0,fileId:o.fid||"",note:note}})}
@@ -168,11 +172,19 @@ el("clear").disabled=S.running||!S.items.length;
 el("folderLink").href="https://drive.google.com/drive/folders/"+S.folder;
 if(need){el("resumeNote").className="note";el("resumeNote").innerHTML="في <b>"+need+"</b> ملف من مرة فاتت. اختار نفس الملفات تاني من الزرار اللي فوق وهيكملوا، مش من الأول."}
 else el("resumeNote").className="note hide";
-if(S.items.length&&!S.running&&!pending&&(done||skip)){
+var finished=S.items.length&&!S.running&&!pending&&(done||skip||fail);
+if(finished){
 el("doneCard").className="card";
-el("doneTitle").textContent=fail?"خلصت، بس في ملفات فشلت":"خلصت";
-el("doneBody").textContent=done+" فيديو اترفعوا، "+skip+" كانوا موجودين بالفعل"+(fail?"، "+fail+" فشلوا":"")+"."}
-else el("doneCard").className="card hide";
+el("doneTitle").textContent="اترفع "+(done+skip)+" من "+S.items.length;
+el("doneBody").textContent=done+" اترفعوا، "+skip+" كانوا موجودين بالفعل"+(fail?"، و"+fail+" فشلوا":"")+".";
+if(fail){
+el("doneList").className="faillist";
+el("doneList").textContent="";
+var t=document.createElement("b");t.textContent="اللي فشل:";el("doneList").appendChild(t);
+S.items.forEach(function(it){if(it.status==="failed"){var d=document.createElement("div");d.textContent="• "+it.name+(it.note?" — "+it.note:"");el("doneList").appendChild(d)}});
+el("retry").className="act primary";
+}else{el("doneList").className="faillist hide";el("retry").className="act primary hide"}}
+else{el("doneCard").className="card hide";el("doneList").className="faillist hide";el("retry").className="act primary hide"}
 }
 
 function renderFolders(){
@@ -209,7 +221,7 @@ function toB64(buf){var b=new Uint8Array(buf),s="",i,st=32768;for(i=0;i<b.length
 function sliceB64(file,a,b){return new Promise(function(res,rej){var r=new FileReader();r.onload=function(){try{res(toB64(r.result))}catch(e){rej(e)}};r.onerror=function(){rej(new Error("READ"))};r.readAsArrayBuffer(file.slice(a,b))})}
 
 async function runFile(it){
-var begin=await post({action:"begin",name:it.name,size:it.size,type:it.type,folder:it.folderId});
+var begin=await postT({action:"begin",name:it.name,size:it.size,type:it.type,folder:it.folderId},60000);
 if(!begin.ok){
 if(begin.error==="DUPLICATE"){it.status="skipped";it.progress=100;it.note="في الفولدر"}
 else{it.status="failed";it.note=errText(begin)}
@@ -220,7 +232,7 @@ if(S.stopFlag){await post({action:"abort",uploadId:uid}).catch(function(){});it.
 var end=Math.min(off+CHUNK,it.size),data;
 try{data=await sliceB64(it.file,off,end)}catch(e){it.status="failed";it.note="مش قادر يقرا الملف";render();saveState();return}
 var res;
-try{res=await post({action:"chunk",uploadId:uid,offset:off,data:data})}catch(e){res={ok:false,error:"NET"}}
+try{res=await postT({action:"chunk",uploadId:uid,offset:off,data:data},90000)}catch(e){res={ok:false,error:"NET"}}
 if(res.ok){
 tries=0;off=res.done?it.size:Number(res.got||end);
 it.progress=Math.round(off/it.size*100);it.note="";render();saveState();
@@ -241,9 +253,15 @@ var list=S.items.filter(function(it){return it.status==="waiting"||it.status==="
 for(var i=0;i<list.length;i++){
 var it=list[i];
 if(S.stopFlag)break;
-if(!it.file){it.status="needsfile";it.note="اختار الملف تاني";render();continue}
-it.status="uploading";it.note="";it.progress=0;render();saveState();
-try{await runFile(it)}catch(e){it.status="failed";it.note=String(e.message||"خطأ").slice(0,60);render();saveState()}
+if(!it.file){it.status="needsfile";it.note="اختار الملف تاني";render();saveState();continue}
+var ok=false;
+for(var attempt=1;attempt<=3&&!ok;attempt++){
+it.status="uploading";it.progress=0;it.note=(attempt>1?"محاولة "+attempt+" من 3":"");render();saveState();
+try{await runFile(it)}catch(e){it.note=String((e&&e.message)||"خطأ").slice(0,60)}
+ok=(it.status==="done"||it.status==="skipped");
+if(!ok&&attempt<3){it.status="waiting";render();saveState();await sleep(attempt===1?2000:5000)}
+}
+if(!ok&&it.status!=="done"&&it.status!=="skipped"){it.status="failed";if(!it.note)it.note="فشل بعد 3 محاولات";render();saveState()}
 await sleep(400)}
 S.running=false;releaseWake();render();saveState();
 }
@@ -280,6 +298,15 @@ el("start").addEventListener("click",function(){runQueue()});
 el("stop").addEventListener("click",function(){S.stopFlag=true});
 el("clear").addEventListener("click",function(){if(S.running)return;S.items=[];try{localStorage.removeItem(LSKEY)}catch(e){}render()});
 el("again").addEventListener("click",function(){S.items=[];try{localStorage.removeItem(LSKEY)}catch(e){}render();window.scrollTo(0,0)});
+
+el("retry").addEventListener("click",function(){
+S.items.forEach(function(it){if(it.status==="failed"){it.status="waiting";it.note="";it.progress=0}});
+render();saveState();runQueue();
+});
+window.addEventListener("beforeunload",function(e){
+var busy=S.running||S.items.some(function(it){return it.status==="waiting"||it.status==="uploading"||it.status==="paused"||it.status==="needsfile"});
+if(busy){e.preventDefault();e.returnValue="";return ""}
+});
 
 (function init(){
 var saved="";
